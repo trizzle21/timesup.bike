@@ -1,5 +1,8 @@
 ---
 import { Image } from 'astro:assets';
+import { join } from 'node:path';
+import sharp from 'sharp';
+import exifReader from 'exif-reader';
 import pics from '../content/pics.json';
 import titleImage from '../assets/lore_title.png';
 
@@ -17,6 +20,33 @@ const getImage = (src: string) => {
 };
 
 const validItems = items.filter(i => i.src);
+
+// Date shown on the zoomed tile: when the photo was taken, from its EXIF metadata.
+// Photos without metadata (WhatsApp strips it, screenshots have none) fall back to
+// a date in the filename, e.g. PXL_20260516_…, WhatsApp Image 2026-02-22 at …,
+// Screenshot_20261222_…. Otherwise no date is shown.
+const formatDate = (d: Date) =>
+	// EXIF and filename dates are the camera's local time, stored as if UTC
+	d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
+const photoDate = async (src: string) => {
+	try {
+		const { exif } = await sharp(join(process.cwd(), src)).metadata();
+		if (exif) {
+			const { Photo, Image: ifd0 } = exifReader(exif);
+			const taken = Photo?.DateTimeOriginal ?? Photo?.DateTimeDigitized ?? ifd0?.DateTime;
+			if (taken instanceof Date && !isNaN(taken.getTime())) return formatDate(taken);
+		}
+	} catch {
+		// unreadable file or metadata: try the filename
+	}
+	const m = src.split('/').pop()?.match(/(20\d{2})-?(\d{2})-?(\d{2})/);
+	if (m) {
+		const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+		if (d.getUTCMonth() === +m[2] - 1) return formatDate(d);
+	}
+	return null;
+};
 
 // Simulate CSS grid dense placement to find gaps
 function simulateGrid(ordered: typeof validItems, cols: number) {
@@ -94,6 +124,8 @@ if (featured.length === 0) {
 	}
 }
 
+
+const dates = new Map(await Promise.all(renderItems.map(async (i) => [i.src, await photoDate(i.src)] as const)));
 ---
 
 <section class="portraits">
@@ -103,11 +135,12 @@ if (featured.length === 0) {
 		<p>{description}</p>
 	</div>
 
-	<div class="portraits-grid" id="portraits-grid">
+	<div class="portraits-grid" id="portraits-grid" data-pan-full>
 		{renderItems.map((item, idx) => {
 			const imgSrc = getImage(item.src);
 			const loading = idx < 4 ? "eager" : "lazy";
 			const isFeatured = !!item.embiggen;
+			const date = dates.get(item.src);
 			return (
 				<div class={`gallery-item${isFeatured ? ' featured' : ''}`}>
 					{imgSrc ? (
@@ -117,6 +150,7 @@ if (featured.length === 0) {
 					)}
 					<div class="gallery-overlay">
 						<span class="overlay-caption">{item.alt}</span>
+						{date && <span class="overlay-date">{date}</span>}
 						{item.typeOfRiding && (
 							<div class="overlay-field">
 								<span class="overlay-label">Type of Riding</span>
@@ -263,13 +297,59 @@ if (featured.length === 0) {
 		line-height: 1.3;
 	}
 
-	.gallery-item:hover .gallery-overlay, .portraits-grid :global(.gallery-item:hover .gallery-overlay) {
-		opacity: 1;
+	/* Date only appears on the zoomed tile */
+	:global(.portraits-grid .overlay-date) {
+		display: none;
 	}
 
-	.gallery-item:hover img, .portraits-grid :global(.gallery-item:hover img) {
-		transform: scale(1.05);
-		filter: none;
+	/* Zoomed tile (desktop hover, mobile tap): no dark overlay; caption pinned
+	   bottom-left, file date bottom-right, riding details stacked top-left */
+	@media (hover: hover) {
+		:global(.portraits-grid .gallery-item:hover .gallery-overlay) {
+			opacity: 1 !important;
+			background: none;
+			justify-content: flex-start;
+			align-items: flex-start;
+			gap: 6px;
+			padding: 8px;
+		}
+
+		:global(.portraits-grid .gallery-item:hover :is(.overlay-caption, .overlay-date, .overlay-field)) {
+			font-size: clamp(12px, 1.2vw, 16px);
+			font-weight: 600;
+			color: #fff;
+			background: rgba(0, 0, 0, 0.55);
+			padding: 4px 8px;
+			border-radius: 4px;
+			line-height: 1.3;
+			text-align: left;
+		}
+
+		:global(.portraits-grid .gallery-item:hover .overlay-caption) {
+			position: absolute;
+			bottom: 8px;
+			left: 8px;
+			max-width: calc(100% - 140px);
+		}
+
+		:global(.portraits-grid .gallery-item:hover .overlay-date) {
+			display: block;
+			position: absolute;
+			bottom: 8px;
+			right: 8px;
+			white-space: nowrap;
+		}
+
+		:global(.portraits-grid .gallery-item:hover :is(.overlay-label, .overlay-value)) {
+			display: inline;
+			font-size: inherit;
+			margin: 0 6px 0 0;
+		}
+
+		:global(.portraits-grid .gallery-item:hover img) {
+			transform: scale(2.4);
+			filter: none;
+		}
 	}
 
 	/* Responsive */
@@ -278,5 +358,67 @@ if (featured.length === 0) {
 			grid-template-columns: repeat(2, 1fr);
 		}
 
+		:global(.gallery-item.tapped) {
+			grid-column: span 2 !important;
+			grid-row: span 2 !important;
+			-webkit-touch-callout: none;
+			-webkit-user-select: none;
+			user-select: none;
+			touch-action: none;
+		}
+
+		:global(.portraits-grid .gallery-item.tapped .gallery-overlay) {
+			opacity: 1 !important;
+			background: none;
+			justify-content: flex-start;
+			align-items: flex-start;
+			gap: 6px;
+			padding: 8px;
+		}
+
+		:global(.portraits-grid .gallery-item.tapped :is(.overlay-caption, .overlay-date, .overlay-field)) {
+			font-size: clamp(12px, 1.2vw, 16px);
+			font-weight: 600;
+			color: #fff;
+			background: rgba(0, 0, 0, 0.55);
+			padding: 4px 8px;
+			border-radius: 4px;
+			line-height: 1.3;
+			text-align: left;
+		}
+
+		:global(.portraits-grid .gallery-item.tapped .overlay-caption) {
+			position: absolute;
+			bottom: 8px;
+			left: 8px;
+			max-width: calc(100% - 140px);
+		}
+
+		:global(.portraits-grid .gallery-item.tapped .overlay-date) {
+			display: block;
+			position: absolute;
+			bottom: 8px;
+			right: 8px;
+			white-space: nowrap;
+		}
+
+		:global(.portraits-grid .gallery-item.tapped :is(.overlay-label, .overlay-value)) {
+			display: inline;
+			font-size: inherit;
+			margin: 0 6px 0 0;
+		}
+
+		:global(.gallery-item.tapped img) {
+			transform: scale(1.05);
+			filter: none;
+		}
+
+		:global(.gallery-item.tapped.panning img) {
+			transform: scale(2.4);
+		}
 	}
 </style>
+
+<script>
+	import '../scripts/galleryZoom';
+</script>
