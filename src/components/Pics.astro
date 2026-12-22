@@ -19,7 +19,6 @@ const getImage = (src: string) => {
 	return key ? images[key].default : null;
 };
 
-const validItems = items.filter(i => i.src);
 
 // Date shown on the zoomed tile: when the photo was taken, from its EXIF metadata.
 // Photos without metadata (WhatsApp strips it, screenshots have none) fall back to
@@ -29,24 +28,33 @@ const formatDate = (d: Date) =>
 	// EXIF and filename dates are the camera's local time, stored as if UTC
 	d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
-const photoDate = async (src: string) => {
+const photoDate = async (src: string): Promise<Date | null> => {
 	try {
 		const { exif } = await sharp(join(process.cwd(), src)).metadata();
 		if (exif) {
 			const { Photo, Image: ifd0 } = exifReader(exif);
 			const taken = Photo?.DateTimeOriginal ?? Photo?.DateTimeDigitized ?? ifd0?.DateTime;
-			if (taken instanceof Date && !isNaN(taken.getTime())) return formatDate(taken);
+			if (taken instanceof Date && !isNaN(taken.getTime())) return taken;
 		}
 	} catch {
 		// unreadable file or metadata: try the filename
 	}
-	const m = src.split('/').pop()?.match(/(20\d{2})-?(\d{2})-?(\d{2})/);
-	if (m) {
-		const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
-		if (d.getUTCMonth() === +m[2] - 1) return formatDate(d);
-	}
-	return null;
+	// Date, plus time when present: "2026-12-22 at 8.33.49 AM" (WhatsApp) or "20261222_085647"
+	const m = src.split('/').pop()?.match(
+		/(20\d{2})-?(\d{2})-?(\d{2})(?: at (\d{1,2})\.(\d{2})\.(\d{2}) ([AP]M)|_(\d{2})(\d{2})(\d{2}))?/
+	);
+	if (!m) return null;
+	const [, y, mo, d, h12, mi12, s12, ampm, h24, mi24, s24] = m;
+	const hour = h12 ? (+h12 % 12) + (ampm === 'PM' ? 12 : 0) : +(h24 ?? 0);
+	const date = new Date(Date.UTC(+y, +mo - 1, +d, hour, +(mi12 ?? mi24 ?? 0), +(s12 ?? s24 ?? 0)));
+	return date.getUTCMonth() === +mo - 1 ? date : null;
 };
+
+// Newest photos first; photos with no date go last, keeping their pics.json order
+const dates = new Map(await Promise.all(items.filter(i => i.src).map(async (i) => [i.src, await photoDate(i.src)] as const)));
+const validItems = items
+	.filter(i => i.src)
+	.sort((a, b) => (dates.get(b.src)?.getTime() ?? -Infinity) - (dates.get(a.src)?.getTime() ?? -Infinity));
 
 // Simulate CSS grid dense placement to find gaps
 function simulateGrid(ordered: typeof validItems, cols: number) {
@@ -124,8 +132,6 @@ if (featured.length === 0) {
 	}
 }
 
-
-const dates = new Map(await Promise.all(renderItems.map(async (i) => [i.src, await photoDate(i.src)] as const)));
 ---
 
 <section class="portraits">
@@ -140,7 +146,8 @@ const dates = new Map(await Promise.all(renderItems.map(async (i) => [i.src, awa
 			const imgSrc = getImage(item.src);
 			const loading = idx < 4 ? "eager" : "lazy";
 			const isFeatured = !!item.embiggen;
-			const date = dates.get(item.src);
+			const taken = dates.get(item.src);
+			const date = taken ? formatDate(taken) : null;
 			return (
 				<div class={`gallery-item${isFeatured ? ' featured' : ''}`}>
 					{imgSrc ? (
