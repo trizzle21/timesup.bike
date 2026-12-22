@@ -10,14 +10,6 @@
       "typeOfRiding": ""
     },
     {
-      "src": "/src/assets/gallery/PXL_20260313_044723839.jpg",
-      "alt": "fixing the ceiling light circuit"
-    },
-    {
-      "src": "/src/assets/gallery/PXL_20260313_030954931.jpg",
-      "alt": "a vise for wheels"
-    },
-    {
       "src": "/src/assets/gallery/PXL_20260309_015509828.jpg",
       "alt": "quick release paper towel"
     },
@@ -26,21 +18,13 @@
       "alt": "hand dryer"
     },
     {
-      "src": "/src/assets/gallery/PXL_20251223_062123838.jpg",
-      "alt": "replaced outlet on this 15a circuit"
-    },
-    {
       "src": "/src/assets/gallery/PXL_20251027_022327670.jpg",
       "alt": "somehow the dish got worse"
     },
     {
-      "src": "/src/assets/gallery/PXL_20250331_001727432.jpg",
-      "alt": "eccentric hub"
-    },
-    {
       "src": "/src/assets/gallery/WhatsApp Image 2026-03-11 at 6.11.16 PM.jpeg",
       "alt": "ghost riding a bike donation",
-      "embiggen": true
+      "embiggen": false
     },
     {
       "src": "/src/assets/gallery/WhatsApp Image 2026-02-19 at 4.33.32 PM.jpeg",
@@ -48,21 +32,70 @@
       "yearsBiking": "3",
       "favoriteCustomization": "rear rack",
       "typeOfRiding": "commuting",
-      "embiggen": true
+      "embiggen": false
     },
     {
       "src": "/src/assets/gallery/WhatsApp Image 2026-02-22 at 7.14.24 PM.jpeg",
       "alt": "2026 blizzard",
-      "embiggen": true
+      "embiggen": false
     },
     {
       "src": "/src/assets/gallery/WhatsApp Image 2026-02-23 at 1.56.19 PM.jpeg",
       "alt": "snowed in",
-      "embiggen": true
+      "embiggen": false
     },
     {
       "src": "/src/assets/gallery/WhatsApp Image 2026-03-08 at 12.05.09 PM.jpeg",
       "alt": "sticker out in the wild"
+    },
+    {
+      "src": "/src/assets/gallery/WhatsApp Image 2026-12-22 at 8.33.49 AM.jpeg",
+      "alt": "post jumble halal dinner at tompkins square park"
+    },
+    {
+      "src": "/src/assets/gallery/WhatsApp Image 2026-12-22 at 8.32.13 AM.jpeg",
+      "alt": "shoes for all"
+    },
+    {
+      "src": "/src/assets/gallery/WhatsApp Image 2026-12-22 at 8.30.44 AM.jpeg",
+      "alt": "melana farewell for boston",
+      "embiggen": false
+    },
+    {
+      "src": "/src/assets/gallery/WhatsApp Image 2026-12-22 at 8.27.19 AM.jpeg",
+      "alt": "TUxMG meet & greet"
+    },
+    {
+      "src": "/src/assets/gallery/WhatsApp Image 2026-12-22 at 8.23.09 AM.jpeg",
+      "alt": "IRL Yowamushi Pedal "
+    },
+    {
+      "src": "/src/assets/gallery/WhatsApp Image 2026-12-22 at 8.13.08 AM.jpeg",
+      "alt": "tall seatpost"
+    },
+    {
+      "src": "/src/assets/gallery/PXL_20260629_215716960.jpg",
+      "alt": "modernizing the catalog"
+    },
+    {
+      "src": "/src/assets/gallery/Screenshot_20261222_085647.png",
+      "alt": "employee of the month bonnie"
+    },
+    {
+      "src": "/src/assets/gallery/PXL_20260719_103258474.jpg",
+      "alt": "modernizing the sound system"
+    },
+    {
+      "src": "/src/assets/gallery/PXL_20260516_105701741.jpg",
+      "alt": "convoy to the jumble"
+    },
+    {
+      "src": "/src/assets/gallery/PXL_20260516_132802429.jpg",
+      "alt": "may 2026 bike jumble"
+    },
+    {
+      "src": "/src/assets/gallery/PXL_20260522_041335958.jpg",
+      "alt": "jamie's bike"
     }
   ]
 }
